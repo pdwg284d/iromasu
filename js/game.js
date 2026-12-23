@@ -9,8 +9,9 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 // ---------- 問題 ----------
 async function loadSize(n) {
   if (D[n]) return D[n];
-  const r = await fetch(`data/p${n}.json`); if (!r.ok) throw new Error(r.status);
-  D[n] = (await r.json()).map(([name, lv, bits, pal, art]) => {
+  let rows = window.iroData?.[n]; // アプリ版は暗号を解いた中身から渡される
+  if (!rows) { const r = await fetch(`data/p${n}.json`); if (!r.ok) throw new Error(r.status); rows = await r.json() }
+  D[n] = rows.map(([name, lv, bits, pal, art]) => {
     const sol = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) sol[i] = parseInt(bits[i >> 2], 16) >> (3 - (i & 3)) & 1;
     return { name, lv, sol, pal: pal.match(/.{6}/g).map(c => '#' + c), art: [...art].map(c => c === '.' ? -1 : parseInt(c, 36)) };
   });
@@ -158,7 +159,7 @@ let P = null; // いまの指の動き
 const at = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
 function down(x, y, alt) { if (!G || G.fin || G.h <= 0 && S.set.hearts) return; if (!inBoard(x, y)) { P = { pan: 1, x, y }; return } const k = cellAt(x, y); P = { k, last: k, alt, started: false, ch: [] }; G.hot = k; dirty() }
 function begin() { const i = P.k[1] * G.n + P.k[0], cur = G.c[i], pen = ($('#mode').checked !== !!P.alt) ? 2 : 1; P.started = true;
-  if (cur === 0) { P.from = 0; P.to = pen } else if (cur === 1 && S.set.hearts) { P.from = 0; P.to = pen } else { P.from = cur; P.to = 0 } apply(...P.k) }
+  if (cur === 0 || cur === 2 && pen === 1) { /* 塗りモードでは×印を消さず、飛ばして塗る */ P.from = 0; P.to = pen } else if (cur === 1 && S.set.hearts) { P.from = 0; P.to = pen } else { P.from = cur; P.to = 0 } apply(...P.k) }
 function apply(x, y) { // 1マス塗る。変わったら true
   const i = y * G.n + x, st = G.c; if (P.stop || st[i] !== P.from) return false; if (P.to === 1 && S.set.hearts && !G.p.sol[i]) return miss(i);
   P.ch.push([i, st[i]]); st[i] = P.to; G.touched = true; feel(P.to || 2); swipe.want = true; if (P.to === 1) lines(x, y); return true }

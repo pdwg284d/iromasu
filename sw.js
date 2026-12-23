@@ -1,5 +1,5 @@
 // 一度開けば電波がなくても遊べるようにする
-const V='iromasu-43842d84c9',FILES=["./","index.html","css/app.css","js/themes.js","js/store.js","js/game.js","data/p5.json","data/p10.json","data/p15.json","data/p20.json","icons/heart-sakura.png","icons/heart-sakura.webmanifest"];
+const V='iromasu-5abd84e766',FILES=["./","index.html","css/app.css","js/themes.js","js/store.js","js/game.js","data/p5.json","data/p10.json","data/p15.json","data/p20.json","icons/heart-sakura.png","icons/heart-sakura.webmanifest"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('iromasu-')&&x!==V&&x!=='iromasu-fonts').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
