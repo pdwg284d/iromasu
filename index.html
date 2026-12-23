@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>いろます</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/app.css"><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#fff5f7">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="いろます">
+<link rel="manifest" href="icons/heart-sakura.webmanifest"><link rel="icon" href="icons/heart-sakura.png"><link rel="apple-touch-icon" href="icons/heart-sakura.png">
+<script>
+// 選んだアイコンを「ホーム画面に追加」の前にページへ反映する
+window.iroIcon = { k: 'iromasu.icon', get() { let v; try { v = localStorage.getItem(this.k) } catch {} return /^[a-z]+-[a-z0-9]+$/.test(v || '') ? v : 'heart-sakura' },
+  set(v) { try { localStorage.setItem(this.k, v) } catch {} this.put() },
+  put() { const v = this.get(); for (const [rel, ext] of [['manifest', 'webmanifest'], ['icon', 'png'], ['apple-touch-icon', 'png']]) { document.querySelector(`link[rel="${rel}"]`)?.remove(); const l = document.createElement('link'); l.rel = rel; l.href = `icons/${v}.${ext}`; document.head.append(l) } } };
+iroIcon.put();
+</script></head>
+
+<body>
+<main id="home" class="view on"><div class="scroll"><div class="in">
+  <div class="hero"><canvas id="logo" aria-hidden="true"></canvas><h1>いろます</h1></div>
+  <div class="levels" id="levels"></div>
+  <button class="card cont" id="cont" hidden><canvas></canvas><div><b></b><span></span></div></button>
+  <div class="two"><button class="card" data-act="themes"><svg class="i"><use href="#i-dress"/></svg>着せ替え</button><button class="card" data-act="settings"><svg class="i"><use href="#i-gear"/></svg>設定</button></div>
+</div></div></main>
+
+<main id="list" class="view">
+  <div class="bar"><button class="ib" data-act="home" aria-label="ホームへ戻る"><svg class="i"><use href="#i-back"/></svg></button><h2 id="ltitle"></h2><button class="ib" data-act="settings" aria-label="設定"><svg class="i"><use href="#i-gear"/></svg></button></div>
+  <div class="pager"><button class="ib" data-act="prev" aria-label="前のページ"><svg class="i"><use href="#i-back"/></svg></button><span id="lpage"></span><button class="ib" data-act="next" aria-label="次のページ"><svg class="i"><use href="#i-fwd"/></svg></button><button class="card jump" data-act="jump">未クリアへ</button></div>
+  <div class="scroll"><div class="tiles" id="tiles"></div></div>
+</main>
+
+<main id="play" class="view">
+  <div class="bar"><button class="ib" data-act="back" aria-label="一覧へ戻る"><svg class="i"><use href="#i-back"/></svg></button><h2 id="ptitle"></h2><button class="ib" data-act="help" aria-label="遊び方"><svg class="i"><use href="#i-help"/></svg></button><button class="ib" data-act="settings" aria-label="設定"><svg class="i"><use href="#i-gear"/></svg></button></div>
+  <div class="hearts" id="hearts"></div>
+  <div id="stage"><canvas id="cv"></canvas><input id="sw" type="checkbox" switch tabindex="-1" aria-label="盤面"></div>
+  <div class="tools">
+    <div class="row"><button class="card rb" style="width:44px;height:44px" data-act="undo" id="undo" aria-label="ひとつ戻す"><svg class="i"><use href="#i-undo"/></svg></button>
+      <div class="card zoom"><button data-act="zout" aria-label="縮小"><svg class="i"><use href="#i-minus"/></svg></button><button class="fit" data-act="fit" id="zlabel" aria-label="全体を表示">全体</button><button data-act="zin" aria-label="拡大"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+    <div class="row"><button class="card rb" data-act="reset" aria-label="最初からやり直す"><svg class="i"><use href="#i-reset"/></svg></button>
+      <div class="mode"><input type="checkbox" switch id="mode" aria-label="×印モード"><div><svg class="i"><use href="#i-pen"/></svg><svg class="i"><use href="#i-x"/></svg></div><i><svg class="i m1"><use href="#i-pen"/></svg><svg class="i m2"><use href="#i-x"/></svg></i></div>
+      <button class="card rb" data-act="hint" aria-label="ヒント"><svg class="i"><use href="#i-bulb"/></svg></button></div>
+  </div>
+  <div class="done"><h3 id="dname"></h3><p id="dtime"></p><div class="row"><button class="card pb" data-act="again">もう一度</button><button class="card pb" data-act="back">一覧へ</button><button class="pb main" data-act="nextp">次の問題</button></div></div>
+</main>
+<div id="wait">問題を読み込んでいます</div>
+
+<dialog class="sheet" id="d-set"><div class="bar"><span class="ib"></span><h2>設定</h2><button class="ib" data-act="close" aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button></div><div class="scroll"><div class="body"><h3 id="th-h">着せ替え</h3><div class="themes" id="themes"></div><h3>遊び方の設定</h3><div id="opts"></div><section id="iconbox" hidden><h3>ホーム画面のアイコン</h3><div class="inow"><img id="iconnow" width="96" height="96" alt="選んでいるアイコン"><p class="note" id="iconnote"></p></div><div class="motifs" id="motifs"></div><div class="icons" id="icons"></div></section><h3>セーブデータ</h3><p class="note" id="savenote"></p><div class="mv"><button class="card pb" data-act="copysave">セーブデータをコピー</button><button class="card pb" data-act="pastesave">セーブデータを読み込む</button></div><div id="mvbox" hidden><textarea id="mvtext" rows="4" aria-label="セーブデータの文字列" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="pb main" id="mvgo" data-act="loadsave">読み込む</button></div><p class="note" id="mvmsg" role="status"></p><h3>絵の素材</h3><p class="note">Noto Emoji（Google、Apache License 2.0）、Twemoji（Twitter、CC BY 4.0）、Fluent Emoji（Microsoft、MIT）の図案をマス目の絵に加工して使っています。</p></div></div></dialog>
+<dialog class="sheet" id="d-help"><div class="bar"><span class="ib"></span><h2>遊び方</h2><button class="ib" data-act="close" aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button></div><div class="scroll"><div class="body"><ol class="how"><li>数字は、その行や列で続けて塗るマスの数です。「3 1」なら、3マス続けて塗り、1マス以上あけて、1マス塗ります。</li><li>塗らないとわかったマスには×印を付けます。下の大きなボタンを1回押すと、塗りと×印が切り替わります。</li><li>指でなぞると、同じ行か列をまとめて塗れます。もう一度さわると消せます。</li><li>正しく塗れた数字は、その場で薄くなります。</li><li>2本の指で広げると拡大、つまむと縮小します。拡大中は2本の指か、数字の部分をなぞって動かします。</li><li>電球を押すと、解ける行か列をひとつ開けます。何度でも使えます。</li><li>途中でやめても、続きから遊べます。</li></ol></div></div></dialog>
+<dialog class="ask" id="d-ask"><p id="askt"></p><button class="pb main" id="asky"></button><button class="pb" id="askn"></button></dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-7-7 7 7 7"/></symbol><symbol id="i-fwd" viewBox="0 0 24 24"><path d="M4 12h15m-6-7 7 7-7 7"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M10.3 3h3.4l.6 2.6 1.7 1 2.6-.8 1.7 2.9-2 1.8v2l2 1.8-1.7 2.9-2.6-.8-1.7 1-.6 2.6h-3.4l-.6-2.6-1.7-1-2.6.8-1.7-2.9 2-1.8v-2l-2-1.8 1.7-2.9 2.6.8 1.7-1z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4.2 2.5c-1 .6-1.5 1.1-1.5 2.1m0 3v.1"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h9.5a5.5 5.5 0 0 1 0 11H9"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 10a7.5 7.5 0 0 1 13.2-2.6L20 9.5M20 4.5v5h-5M19 14a7.5 7.5 0 0 1-13.200 2.600L4 14.5M4 19.5v-5h5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5c0-2-3-3.5-3-7.5a6 6 0 0 1 12 0c0 4-3 5.5-3 7.5zM9.5 21h5"/></symbol>
+<symbol id="i-dress" viewBox="0 0 24 24"><path d="M12 8.5V7a2 2 0 1 0-2-2M12 8.5 3 15.5c-1 .8-.5 2 .7 2h16.600c1.200 0 1.700-1.200.7-2z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12 2 8a5.300 5.300 0 0 1 10-2.5A5.300 5.300 0 0 1 22 8c0 4-3 7.5-10 13z"/></symbol>
+</defs></svg>
+<script src="js/themes.js"></script><script src="js/store.js"></script><script src="js/game.js"></script>
+<script>
+// 新しい版（問題の追加など）を自動で取り込む。遊んでいる途中では切り替えず、ホーム画面にいるときに反映する
+if ('serviceWorker' in navigator) {
+  let had = !!navigator.serviceWorker.controller, fresh = false; const swap = () => { if (fresh && document.querySelector('#home.on') && !document.querySelector('dialog[open]')) location.reload() };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}) })).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) fresh = true; had = true; swap() }); setInterval(swap, 1000);
+}
+navigator.storage?.persist?.();
+</script>
+</body></html>
