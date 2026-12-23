@@ -45,7 +45,7 @@ iroIcon.put();
 </main>
 <div id="wait">問題を読み込んでいます</div>
 
-<dialog class="sheet" id="d-set"><div class="bar"><span class="ib"></span><h2>設定</h2><button class="ib" data-act="close" aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button></div><div class="scroll"><div class="body"><h3 id="th-h">着せ替え</h3><div class="themes" id="themes"></div><h3>遊び方の設定</h3><div id="opts"></div><section id="iconbox" hidden><h3>ホーム画面のアイコン</h3><div class="inow"><img id="iconnow" width="96" height="96" alt="選んでいるアイコン"><p class="note" id="iconnote"></p></div><div class="motifs" id="motifs"></div><div class="icons" id="icons"></div></section><h3>セーブデータ</h3><p class="note" id="savenote"></p><div class="mv"><button class="card pb" data-act="copysave">セーブデータをコピー</button><button class="card pb" data-act="pastesave">セーブデータを読み込む</button></div><div id="mvbox" hidden><textarea id="mvtext" rows="4" aria-label="セーブデータの文字列" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="pb main" id="mvgo" data-act="loadsave">読み込む</button></div><p class="note" id="mvmsg" role="status"></p><h3>絵の素材</h3><p class="note">Noto Emoji（Google、Apache License 2.0）、Twemoji（Twitter、CC BY 4.0）、Fluent Emoji（Microsoft、MIT）の図案をマス目の絵に加工して使っています。</p></div></div></dialog>
+<dialog class="sheet" id="d-set"><div class="bar"><span class="ib"></span><h2>設定</h2><button class="ib" data-act="close" aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button></div><div class="scroll"><div class="body"><h3 id="th-h">着せ替え</h3><div class="themes" id="themes"></div><h3>遊び方の設定</h3><div id="opts"></div><section id="iconbox" hidden><h3>ホーム画面のアイコン</h3><div class="inow"><img id="iconnow" width="96" height="96" alt="選んでいるアイコン"><p class="note" id="iconnote"></p></div><div class="motifs" id="motifs"></div><div class="icons" id="icons"></div></section><h3>セーブデータ</h3><p class="note" id="savenote"></p><div class="mv"><button class="card pb" data-act="copysave">セーブデータをコピー</button><button class="card pb" data-act="pastesave">セーブデータを読み込む</button></div><div id="mvbox" hidden><textarea id="mvtext" rows="4" aria-label="セーブデータの文字列" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="pb main" id="mvgo" data-act="loadsave">読み込む</button></div><p class="note" id="mvmsg" role="status"></p><section id="verbox" hidden><h3>バージョン</h3><p class="note" id="vernote" role="status"></p><div class="mv"><button class="card pb" data-act="checkup">更新を確認</button></div></section><h3>絵の素材</h3><p class="note">Noto Emoji（Google、Apache License 2.0）、Twemoji（Twitter、CC BY 4.0）、Fluent Emoji（Microsoft、MIT）の図案をマス目の絵に加工して使っています。</p></div></div></dialog>
 <dialog class="sheet" id="d-help"><div class="bar"><span class="ib"></span><h2>遊び方</h2><button class="ib" data-act="close" aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button></div><div class="scroll"><div class="body"><ol class="how"><li>数字は、その行や列で続けて塗るマスの数です。「3 1」なら、3マス続けて塗り、1マス以上あけて、1マス塗ります。</li><li>塗らないとわかったマスには×印を付けます。下の大きなボタンを1回押すと、塗りと×印が切り替わります。</li><li>指でなぞると、同じ行か列をまとめて塗れます。もう一度さわると消せます。×印を消せるのは、×印に切り替えているときだけです。</li><li>正しく塗れた数字は、その場で薄くなります。</li><li>2本の指で広げると拡大、つまむと縮小します。拡大中は2本の指か、数字の部分をなぞって動かします。</li><li>電球を押すと、解ける行か列をひとつ開けます。何度でも使えます。</li><li>途中でやめても、続きから遊べます。</li></ol></div></div></dialog>
 <dialog class="ask" id="d-ask"><p id="askt"></p><button class="pb main" id="asky"></button><button class="pb" id="askn"></button></dialog>
 
@@ -62,12 +62,20 @@ iroIcon.put();
 </defs></svg>
 <script src="js/themes.js"></script><script src="js/store.js"></script><script src="js/game.js"></script>
 <script>
-// 新しい版（問題の追加など）を自動で取り込む。遊んでいる途中では切り替えず、ホーム画面にいるときに反映する
+// 新しい版の取り込み。操作の途中では切り替えず、記録を保存して同じ画面に戻す
+window.iroApp = { version: '3', reg: null, fresh: false,
+  apply() { try { sessionStorage.setItem('iromasu.back', JSON.stringify(window.iroGame?.snap() || {})) } catch { } location.reload() },
+  async check() { if (!this.reg) return 'このブラウザでは確認できません'; if (this.fresh) { setTimeout(() => this.apply(), 600); return '新しい版に切り替えます' } try { await this.reg.update() } catch { return '確認できませんでした。通信を確認してください' } return this.reg.installing || this.reg.waiting || this.fresh ? '新しい版を取り込んでいます。このまま少しお待ちください' : '最新です' } };
 if ('serviceWorker' in navigator) {
-  let had = !!navigator.serviceWorker.controller, fresh = false; const swap = () => { if (fresh && document.querySelector('#home.on') && !document.querySelector('dialog[open]')) location.reload() };
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}) })).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) fresh = true; had = true; swap() }); setInterval(swap, 1000);
+  const A = iroApp; let had = !!navigator.serviceWorker.controller, bar = null;
+  const settle = () => { if (!A.fresh || window.iroGame?.busy()) return; const d = document.querySelector('dialog[open]'); if (d && d.id !== 'd-set') return;
+    if (d || !document.querySelector('#play.on')) return A.apply();
+    if (!bar) { bar = document.createElement('button'); bar.id = 'newver'; bar.textContent = '新しい版に更新する'; bar.onclick = () => A.apply(); document.body.append(bar) } };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => A.reg = r).catch(() => { });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (A.fresh && !document.querySelector('dialog[open]')) A.apply(); else A.reg?.update().catch(() => { }) });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) A.fresh = true; had = true; settle() }); setInterval(settle, 1000);
 }
 navigator.storage?.persist?.();
 </script>
-</body></html>
+</body>
+</html>

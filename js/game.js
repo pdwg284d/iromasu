@@ -216,7 +216,7 @@ $('#iconbox').addEventListener('click', e => { const b = e.target.closest('butto
 function drawOpts() { $('#opts').innerHTML = OPTS.map(([k, t, s, c]) => `<div class="opt"><span id="o-${k}">${t}<small>${s}</small></span>${c ? `<div class="seg">${c.map(([v, l]) => `<button data-opt="${k}" data-v="${v}" aria-pressed="${String(S.set[k]) === String(v)}">${l}</button>`).join('')}</div>` : `<div class="tg"><input type="checkbox" switch id="c-${k}" data-opt="${k}" aria-labelledby="o-${k}" ${S.set[k] ? 'checked' : ''}><i></i></div>`}</div>`).join('');
   $('#savenote').textContent = S.cloud === 'ok' ? '1マスごとに自動で保存しています。同じClaudeアカウントで開けば、スマホとタブレットのどちらでも続きから遊べます。' : S.localOk ? '1マスごとに、この端末のブラウザへ自動で保存しています。' : 'このブラウザでは保存できません。プライベートブラウズを切って開き直してください。' }
 function drawThemes() { const box = $('#themes'); if (!box.children.length) for (const t of THEMES) { const b = document.createElement('button'); b.className = 'th'; b.dataset.theme = t.id; const v = themeVars(t); delete v['--font']; for (const k in v) b.style.setProperty(k, v[k]); const c = document.createElement('canvas'), d = document.createElement('div'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = t.name; s.textContent = t.note; d.append(n, s); b.append(c, d); box.append(b); miniBoard(c, t, 92) } for (const b of box.children) { b.setAttribute('aria-pressed', b.dataset.theme === T.id); b.style.setProperty('--sel', T.ac) } }
-function settings(top) { drawOpts(); drawIcons(); drawThemes(); const d = $('#d-set'); if (!d.open) d.showModal(); d.querySelector('.scroll').scrollTop = top ? 0 : $('#opts').previousElementSibling.offsetTop - $('#th-h').offsetTop }
+function settings(top) { drawOpts(); drawIcons(); if (window.iroApp) { $('#verbox').hidden = false; $('#vernote').textContent = `バージョン ${iroApp.version}` } drawThemes(); const d = $('#d-set'); if (!d.open) d.showModal(); d.querySelector('.scroll').scrollTop = top ? 0 : $('#opts').previousElementSibling.offsetTop - $('#th-h').offsetTop }
 $('#opts').addEventListener('click', e => { const b = e.target.closest('button[data-opt]'); if (b) setOpt(b.dataset.opt, b.dataset.opt === 'power' ? +b.dataset.v : b.dataset.v), drawOpts() });
 $('#opts').addEventListener('change', e => { if (e.target.dataset.opt) setOpt(e.target.dataset.opt, e.target.checked) });
 function setOpt(k, v) { S.set[k] = v; store.saveSet(); syncSwitch(); feel(1); if (G) { if (k === 'hearts' && v && !G.fin) { for (let i = 0; i < G.c.length; i++) if (G.c[i] === 1 && !G.p.sol[i]) G.c[i] = 2; G.hist = []; if (G.h <= 0) G.h = maxH(G.n); save(); check() } head() } dirty() }
@@ -228,6 +228,7 @@ const ACT = { home: () => show('home'), back: () => { page = Math.floor(G.i / PE
     try { await navigator.clipboard.writeText(x.value); $('#mvmsg').textContent = 'コピーしました。移す先の「セーブデータを読み込む」に貼り付けてください。' } catch { x.focus(); x.select(); $('#mvmsg').textContent = '自動でコピーできませんでした。上の文字をすべて選んでコピーしてください。' } },
   pastesave: () => { const x = $('#mvtext'); $('#mvbox').hidden = false; $('#mvgo').hidden = false; x.readOnly = false; x.value = ''; x.focus(); $('#mvmsg').textContent = 'コピーした文字を貼り付けて「読み込む」を押してください。今の記録は消えず、足し合わされます。' },
   loadsave: async () => { try { await store.importText($('#mvtext').value) } catch { $('#mvmsg').textContent = '読み込めませんでした。文字が全部コピーできているか確かめてください。'; return } $('#mvbox').hidden = true; $('#mvmsg').textContent = '読み込みました。'; applyTheme(); syncSwitch(); drawOpts(); drawThemes(); if (view === 'play') { G.touched = false; show('home') } },
+  checkup: async () => { const v = $('#vernote'), t = `バージョン ${iroApp.version}`; v.textContent = t + '　確認しています'; v.textContent = t + '　' + await iroApp.check() },
   reset: () => ask('この問題を最初からやり直しますか？', '最初からやり直す', 'やめる', restart), nextp: () => { const i = jump(G.i + 1); if (i < 0) show('list'); else open(G.n, i) } };
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) return ACT[a.dataset.act](a); const z = e.target.closest('[data-size]'); if (z) { size = +z.dataset.size; const i = jump(0); page = i < 0 ? 0 : Math.floor(i / PER); show('list'); $('#list .scroll').scrollTop = 0; return } const p = e.target.closest('[data-p]'); if (p) return open(size, +p.dataset.p); if (e.target.closest('#cont')) { const [n, i] = S.last.split('-').map(Number); open(n, i) } });
 for (const d of document.querySelectorAll('dialog.sheet')) d.addEventListener('click', e => { if (e.target === d) d.close() });
@@ -238,7 +239,9 @@ addEventListener('visibilitychange', () => { if (document.hidden) { save(); stor
 addEventListener('resize', () => { if (view === 'home') drawHome() });
 store.onmerge(() => { applyTheme(); syncSwitch(); if (view === 'play' && G && !G.touched && !G.fin && S.prog[G.id]?.c) open(G.n, G.i) });
 applyTheme(); syncSwitch();
-const hot = window.claude?.hot; hot?.snapshot?.(() => { save(); return { view, size, page, i: G?.i } });
+const snap = () => { save(); return { view, size, page, i: G?.i } }, hot = window.claude?.hot; hot?.snapshot?.(snap);
+window.iroGame = { snap, busy: () => !!P || !!pinch }; // アプリ版の更新で使う
 const resume = d => { if (d?.view && d.view !== 'home') ready.then(() => { size = d.size; page = d.page || 0; d.view === 'play' && D[size] ? open(size, d.i) : show('list') }) };
-hot?.ready ? hot.ready(resume) : resume(hot?.data);
+let back = null; try { back = JSON.parse(sessionStorage.getItem('iromasu.back')); sessionStorage.removeItem('iromasu.back') } catch { }
+hot?.ready ? hot.ready(resume) : resume(hot?.data || back);
 }
